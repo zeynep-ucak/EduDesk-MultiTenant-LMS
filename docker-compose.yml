@@ -1,0 +1,72 @@
+version: '3.9'
+
+services:
+
+  edudesk-db:
+    image: postgres:15
+    container_name: edudesk_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: P@ssw0rd123!
+    ports:
+      - "5432:5432"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: edudesk_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  redis:
+    image: redis:7-alpine
+    container_name: edudesk_redis
+    ports:
+      - "6379:6379"
+
+  identity-service:
+    build:
+      context: ./identity-service
+    container_name: identity_service
+    ports:
+      - "5092:8080"
+    depends_on:
+      - edudesk-db
+
+  support-service:
+    build:
+      context: ./support-service
+    container_name: support_service
+    ports:
+      - "5200:8080"
+    depends_on:
+      - edudesk-db
+      - rabbitmq
+      - redis
+
+  learning-service:
+    build:
+      context: ./learning-service
+    container_name: learning_service
+    ports:
+      - "5300:8080"
+    depends_on:
+      - edudesk-db
+
+  worker-service:
+    build:
+      context: ./worker-service
+    container_name: worker_service
+    depends_on:
+      - rabbitmq
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: api_gateway
+    ports:
+      - "5100:8080"
+    depends_on:
+      - identity-service
+      - support-service
+      - learning-service
